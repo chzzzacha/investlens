@@ -18,9 +18,13 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentData = [];
   let currentDataType = 'stock';
 
-  // --- Initial Load (Demo Data) ---
-  loadData(window.DEMO_DATA, 'stock', true);
-  document.getElementById('footer-date').innerText = `데이터 기준일: ${new Date().toLocaleDateString()}`;
+  // --- Initial Load (demo_data.json 또는 내장 데모) ---
+  async function initDashboard() {
+    const demoData = await window.loadDemoData();
+    loadData(demoData, 'stock', true);
+    document.getElementById('footer-date').innerText = `데이터 기준일: ${new Date().toLocaleDateString()}`;
+  }
+  initDashboard();
 
   // --- Event Listeners ---
   
@@ -44,13 +48,14 @@ document.addEventListener('DOMContentLoaded', () => {
     uploadArea.style.display = uploadArea.style.display === 'none' ? 'block' : 'none';
   });
 
-  btnDemo.addEventListener('click', () => {
-    loadData(window.DEMO_DATA, 'stock', true);
+  btnDemo.addEventListener('click', async () => {
+    const demoData = await window.loadDemoData();
+    loadData(demoData, 'stock', true);
   });
 
   btnTemplate.addEventListener('click', downloadTemplate);
 
-  // --- Live Data (Yahoo Finance via Vercel Proxy) ---
+  // --- Live Data (Vercel Serverless API) ---
   const btnLive = document.getElementById('btn-live');
   const livePanel = document.getElementById('live-search-panel');
   const liveSymbolsInput = document.getElementById('live-symbols');
@@ -58,15 +63,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const liveStatus = document.getElementById('live-status');
   const presetBtns = document.querySelectorAll('.preset-buttons .btn-sm');
 
-  // API Base URL: 로컬 개발 시 빈 문자열, Vercel 배포 시 자동으로 같은 도메인
-  const API_BASE = '';
-
   btnLive.addEventListener('click', () => {
     livePanel.style.display = livePanel.style.display === 'none' ? 'block' : 'none';
     uploadArea.style.display = 'none'; // 업로드 패널 닫기
   });
 
-  // 프리셋 버튼 클릭 시 심볼 자동 입력 및 조회
   presetBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       liveSymbolsInput.value = btn.dataset.symbols;
@@ -83,7 +84,6 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchLiveData(symbols);
   });
 
-  // Enter 키로도 조회 가능
   liveSymbolsInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       btnLiveFetch.click();
@@ -94,7 +94,9 @@ document.addEventListener('DOMContentLoaded', () => {
     setLiveStatus('⏳ Yahoo Finance에서 실시간 데이터를 불러오는 중...', 'loading');
     
     try {
-      const response = await fetch(`${API_BASE}/api/stock?symbols=${encodeURIComponent(symbols)}`);
+      // 로컬 개발일 때는 http://localhost:3000/api/search 가 호출됨 (Vercel CLI 사용시)
+      // 배포되면 실제 도메인의 /api/search 가 호출됨
+      const response = await fetch(`/api/search?symbols=${encodeURIComponent(symbols)}`);
       
       if (!response.ok) {
         const errBody = await response.json().catch(() => ({}));
@@ -104,18 +106,19 @@ document.addEventListener('DOMContentLoaded', () => {
       const result = await response.json();
       
       if (!result.success || !result.data || result.data.length === 0) {
-        throw new Error('유효한 데이터를 가져오지 못했습니다.');
+        throw new Error(result.error || '유효한 데이터를 가져오지 못했습니다.');
       }
 
       setLiveStatus(`✅ ${result.count}개 종목 데이터를 성공적으로 불러왔습니다. (${new Date(result.timestamp).toLocaleString()})`, 'success');
       
-      // 데모 안내 숨기고 실시간 데이터로 대시보드 갱신
+      // 데모 안내 숨기고 실시간 데이터로 갱신
       livePanel.style.display = 'none';
+      document.getElementById('demo-notice').style.display = 'none';
       loadData(result.data, 'stock', false);
 
     } catch (err) {
       console.error('Live data fetch error:', err);
-      setLiveStatus(`❌ ${err.message}. 데모 데이터를 사용합니다.`, 'error');
+      setLiveStatus(`❌ ${err.message}`, 'error');
     }
   }
 
@@ -124,6 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
     liveStatus.className = `live-status ${type}`;
     liveStatus.innerText = msg;
   }
+
 
   // File Upload Logic
   fileSelectLink.addEventListener('click', (e) => {

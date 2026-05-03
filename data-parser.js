@@ -191,3 +191,20 @@ class DataParser {
 
 window.DataParser = DataParser;
 window.DEMO_DATA = DEMO_DATA;
+
+// demo_data.json 파일이 있으면 불러오고, 없으면 하드코딩 DEMO_DATA 사용
+window.loadDemoData = async function() {
+  try {
+    const response = await fetch('./demo_data.json');
+    if (!response.ok) throw new Error('demo_data.json not found');
+    const data = await response.json();
+    if (data && data.length > 0) {
+      console.log(`✅ demo_data.json에서 ${data.length}개 종목 로드 완료 (Yahoo Finance 실제 데이터)`);
+      return data;
+    }
+    throw new Error('empty data');
+  } catch (e) {
+    console.log('⚠️ demo_data.json 없음 → 내장 데모 데이터를 사용합니다.');
+    return DEMO_DATA;
+  }
+};
