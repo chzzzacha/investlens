@@ -1,0 +1,9 @@
+{
+  "name": "investlens",
+  "version": "1.0.0",
+  "description": "InvestLens - 투자 데이터 인사이트 대시보드",
+  "private": true,
+  "dependencies": {
+    "yahoo-finance2": "^2.11.0"
+  }
+}

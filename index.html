@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="InvestLens - 투자 데이터를 업로드하면 자동으로 분석·시각화·인사이트를 생성하는 지능형 대시보드">
+  <title>InvestLens | 투자 데이터 인사이트 대시보드</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- CSS -->
+  <link rel="stylesheet" href="index.css">
+  
+  <!-- External Libraries -->
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- ① HEADER -->
+    <header id="header" class="glass-card">
+      <div class="header-left">
+        <span class="logo">🔷 InvestLens</span>
+      </div>
+      <div class="header-right">
+        <button id="btn-live" class="btn btn-live">🔴 실시간 데이터</button>
+        <button id="btn-upload" class="btn">📂 데이터 업로드</button>
+        <button id="btn-demo" class="btn btn-outline">▶ 데모 데이터</button>
+        <button id="btn-template" class="btn btn-outline">⬇ 표준 템플릿</button>
+      </div>
+    </header>
+
+    <!-- ② ALERT BANNER -->
+    <div id="alert-banner" class="alert-container" style="display: none;">
+      <!-- 동적 생성 -->
+    </div>
+
+    <!-- ③ DEMO NOTICE -->
+    <div id="demo-notice" class="info-banner">
+      💡 현재 데모 데이터(삼성전자, SK하이닉스 등 8개 종목) 기반 대시보드입니다. 나만의 데이터를 업로드하여 분석해보세요!
+    </div>
+
+    <!-- ④ UPLOAD AREA -->
+    <div id="upload-area" class="glass-card upload-zone" style="display: none;">
+      <div class="upload-icon">📁</div>
+      <p>CSV 또는 JSON 파일을 여기에 드래그하세요</p>
+      <p class="sub-text">또는 <a href="#" id="file-select-link">파일 선택</a></p>
+      <input type="file" id="file-input" accept=".csv,.json" hidden>
+      <div id="upload-spinner" class="spinner" style="display: none;">데이터 파싱 중...</div>
+    </div>
+
+    <!-- ④-2 LIVE SEARCH PANEL -->
+    <div id="live-search-panel" class="glass-card live-panel" style="display: none;">
+      <h3>🔴 Yahoo Finance 실시간 종목 검색</h3>
+      <div class="live-search-row">
+        <input type="text" id="live-symbols" class="search-input" placeholder="종목 심볼 입력 (예: 005930.KS, AAPL, TSLA)" style="flex:1;">
+        <button id="btn-live-fetch" class="btn">조회</button>
+      </div>
+      <p class="sub-text">쉼표로 구분하여 최대 20개 종목 입력 | 한국 종목: 종목코드.KS (예: 삼성전자 → 005930.KS)</p>
+      <div class="preset-buttons">
+        <button class="btn btn-outline btn-sm" data-symbols="005930.KS,000660.KS,005380.KS,035420.KS,035720.KS">🇰🇷 한국 우량주</button>
+        <button class="btn btn-outline btn-sm" data-symbols="AAPL,MSFT,GOOGL,AMZN,NVDA">🇺🇸 미국 빅테크</button>
+        <button class="btn btn-outline btn-sm" data-symbols="005930.KS,000660.KS,AAPL,MSFT,NVDA,TSLA">🌍 글로벌 혼합</button>
+      </div>
+      <div id="live-status" class="live-status" style="display: none;"></div>
+    </div>
+
+    <!-- ⑤ SUMMARY CARDS -->
+    <section id="summary-cards" class="summary-grid">
+      <!-- 동적 생성 -->
+    </section>
+
+    <!-- ⑥ INVESTMENT OPINION -->
+    <section id="investment-opinion" class="glass-card opinion-panel">
+      <div id="opinion-badge" class="grade-badge">-</div>
+      <div id="opinion-text" class="opinion-text">데이터를 불러오는 중입니다...</div>
+    </section>
+
+    <!-- ⑦ TABS -->
+    <nav id="tab-bar" class="tab-container">
+      <button class="tab-btn active" data-tab="tab-summary">📊 요약 차트</button>
+      <button class="tab-btn" data-tab="tab-detail">🔍 종목 상세</button>
+      <button class="tab-btn" data-tab="tab-data">📋 데이터 테이블</button>
+    </nav>
+
+    <!-- ⑧ TAB CONTENT AREA -->
+    <main id="tab-content" class="tab-content-area">
+      <!-- 탭 1: 요약 차트 -->
+      <div id="tab-summary" class="tab-pane active">
+        <div id="chart-grid" class="chart-grid">
+          <!-- 동적 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 탭 2: 종목 상세 -->
+      <div id="tab-detail" class="tab-pane">
+        <div class="detail-header">
+          <select id="stock-selector" class="custom-select">
+            <option value="">종목 선택</option>
+          </select>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-bull glass-card">
+            <h3>📈 긍정적 요인 (Bull Points)</h3>
+            <ul id="bull-points"></ul>
+          </div>
+          <div class="detail-bear glass-card">
+            <h3>📉 리스크 요인 (Bear Points)</h3>
+            <ul id="bear-points"></ul>
+          </div>
+          <div class="detail-radar glass-card">
+            <h3>🎯 펀더멘털 레이더</h3>
+            <div id="chart-radar"></div>
+          </div>
+          <div class="detail-grade glass-card">
+            <h3>투자 등급 산출 근거</h3>
+            <ul id="grade-reasons"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 탭 3: 데이터 테이블 -->
+      <div id="tab-data" class="tab-pane">
+        <div class="table-controls">
+          <input type="text" id="table-search" placeholder="🔍 종목명 검색..." class="search-input">
+        </div>
+        <div class="table-responsive glass-card">
+          <table id="data-table">
+            <thead>
+              <tr id="table-header">
+                <!-- 동적 렌더링 -->
+              </tr>
+            </thead>
+            <tbody id="table-body">
+              <!-- 동적 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- ⑨ FOOTER -->
+    <footer id="footer">
+      <p>⚠️ 면책 고지 (Disclaimer)</p>
+      <p>본 대시보드의 분석 결과는 사전에 정의된 규칙 기반 알고리즘에 의해 자동 생성된 것이며, 투자 권유 또는 금융 자문에 해당하지 않습니다.<br>모든 투자 결정은 사용자 본인의 판단과 책임 하에 이루어져야 하며, InvestLens는 투자 결과에 대한 어떠한 법적 책임도 지지 않습니다.</p>
+      <p id="footer-date"></p>
+    </footer>
+  </div>
+
+  <!-- Scripts -->
+  <script src="data-parser.js"></script>
+  <script src="insight-engine.js"></script>
+  <script src="chart-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
