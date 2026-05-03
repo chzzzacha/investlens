@@ -90,6 +90,60 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // --- 종목 분석 탭 (📈) ---
+  const btnAnalyze = document.getElementById('btn-analyze');
+  const analyzeInput = document.getElementById('analyze-symbol');
+  const analyzeStatus = document.getElementById('analyze-status');
+
+  btnAnalyze.addEventListener('click', () => {
+    const sym = analyzeInput.value.trim();
+    if (!sym) { showAnalyzeStatus('종목 심볼을 입력해주세요. 예: AAPL, 005930.KS', 'error'); return; }
+    fetchAndRenderStock(sym);
+  });
+
+  analyzeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') btnAnalyze.click();
+  });
+
+  document.querySelectorAll('.sv-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sym = btn.dataset.symbol;
+      analyzeInput.value = sym;
+      fetchAndRenderStock(sym);
+    });
+  });
+
+  async function fetchAndRenderStock(symbol) {
+    const container = document.getElementById('stock-view-container');
+    container.innerHTML = '';
+    showAnalyzeStatus(`⏳ ${symbol} 데이터를 Yahoo Finance에서 불러오는 중...`, 'loading');
+
+    try {
+      const res = await fetch(`/api/detail?symbol=${encodeURIComponent(symbol.toUpperCase())}`);
+      const json = await res.json();
+
+      if (!json.success || !json.data) {
+        throw new Error(json.error || '데이터를 가져오지 못했습니다.');
+      }
+
+      hideAnalyzeStatus();
+      StockView.render('stock-view-container', json.data);
+
+    } catch (err) {
+      showAnalyzeStatus(`❌ ${err.message}`, 'error');
+    }
+  }
+
+  function showAnalyzeStatus(msg, type) {
+    analyzeStatus.style.display = 'block';
+    analyzeStatus.className = `sv-status ${type}`;
+    analyzeStatus.innerHTML = msg;
+  }
+
+  function hideAnalyzeStatus() {
+    analyzeStatus.style.display = 'none';
+  }
+
   async function fetchLiveData(symbols) {
     setLiveStatus('⏳ Yahoo Finance에서 실시간 데이터를 불러오는 중...', 'loading');
     
